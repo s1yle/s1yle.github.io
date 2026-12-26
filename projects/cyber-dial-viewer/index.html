@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber-Dial · R10 Fit03 CAD 装配模型</title>
+<style>
+  :root {
+    --bg: #13222c;
+    --panel: rgba(20, 35, 45, 0.86);
+    --line: rgba(199, 227, 232, 0.14);
+    --ink: #e6eff2;
+    --dim: #9bb1bc;
+    --teal: #6ec7d9;
+    --orange: #ff9658;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(circle at 45% 42%, #243d4c 0%, #14242f 58%, #0d1921 100%); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #app { position: relative; width: 100%; height: 100%; }
+  #canvas-wrap { position: absolute; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; outline: none; }
+
+  .brand { position: absolute; top: 16px; left: 20px; pointer-events: none; z-index: 3; }
+  .brand-kicker { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; color: var(--orange); text-transform: uppercase; }
+  .brand-title { margin-top: 3px; font: 700 19px Georgia, "Songti SC", serif; color: #eef7f8; letter-spacing: .02em; }
+  .brand-sub { margin-top: 2px; font-size: 11.5px; color: var(--dim); }
+
+  .presets { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; z-index: 4; max-width: 52%; }
+  .pill {
+    padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(18, 32, 41, 0.72); color: var(--dim); font-size: 12px; cursor: pointer;
+    backdrop-filter: blur(8px); transition: all .18s ease; white-space: nowrap;
+  }
+  .pill:hover { border-color: rgba(110, 199, 217, 0.5); color: var(--ink); }
+  .pill.active { background: rgba(110, 199, 217, 0.18); border-color: rgba(110, 199, 217, 0.6); color: var(--teal); }
+
+  .panel {
+    position: absolute; top: 66px; right: 14px; width: 248px; max-height: calc(100% - 120px);
+    overflow-y: auto; padding: 14px 15px; border-radius: 16px; z-index: 5;
+    background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.25); font-size: 12px;
+  }
+  .sec-title { font: 600 11px ui-monospace, Menlo, monospace; letter-spacing: .1em; color: var(--dim); margin: 4px 0 9px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  .sec-title + .sec-title { margin-top: 14px; }
+  .sec-sep { border-top: 1px solid var(--line); margin: 13px 0 11px; }
+
+  .row { display: flex; align-items: center; gap: 8px; }
+  .between { justify-content: space-between; }
+  .mono { font-family: ui-monospace, Menlo, monospace; }
+
+  input[type=range] { width: 100%; accent-color: var(--orange); cursor: pointer; margin: 4px 0; }
+  input[type=range].teal { accent-color: var(--teal); }
+
+  .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .btn {
+    padding: 7px 6px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,0.04);
+    color: var(--ink); font-size: 12px; cursor: pointer; text-align: center; transition: all .15s ease;
+  }
+  .btn:hover { border-color: var(--teal); background: rgba(110,199,217,0.12); }
+  .btn.orange { border-color: rgba(255,150,88,0.45); color: #ffb384; background: rgba(255,150,88,0.1); }
+  .btn.orange:hover { background: rgba(255,150,88,0.2); }
+  .btn.wide { width: 100%; padding: 8px; }
+  .btn.on { background: rgba(255,150,88,0.24); border-color: var(--orange); color: #ffd1b0; }
+
+  .chk-list { display: flex; flex-direction: column; gap: 6px; }
+  .chk { display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: #d3e2e8; font-size: 12px; user-select: none; }
+  .chk .left { display: flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.25); }
+  .chk input { accent-color: var(--teal); cursor: pointer; margin: 0; }
+
+  .mini-link { background: none; border: 0; color: var(--teal); font-size: 11px; cursor: pointer; padding: 0; }
+  .hint { color: var(--dim); font-size: 11px; line-height: 1.55; margin-top: 8px; }
+
+  .bottom-bar {
+    position: absolute; bottom: 12px; left: 16px; right: 16px; z-index: 4;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none; flex-wrap: wrap;
+  }
+  .bottom-bar > * { pointer-events: auto; }
+  .info-chip { font-size: 11.5px; color: var(--dim); background: rgba(16,28,37,0.72); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; backdrop-filter: blur(8px); }
+
+  #loading {
+    position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #213a49, #0f1c25); transition: opacity .4s ease; gap: 12px;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(110,199,217,0.2); border-top-color: var(--teal); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading-text { font-size: 13px; color: var(--dim); letter-spacing: .04em; }
+
+  #panel-toggle { display: none; position: absolute; right: 12px; bottom: 52px; z-index: 6; }
+
+  @media (max-width: 760px) {
+    .brand { top: 10px; left: 12px; }
+    .brand-title { font-size: 15px; }
+    .brand-sub { display: none; }
+    .presets { top: 54px; left: 12px; transform: none; max-width: calc(100% - 24px); justify-content: flex-start; }
+    .panel { top: auto; bottom: 54px; right: 12px; width: 232px; max-height: calc(100% - 140px); display: none; }
+    .panel.open { display: block; }
+    #panel-toggle { display: block; }
+    .info-chip.right { display: none; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="canvas-wrap"></div>
+
+  <div class="brand">
+    <div class="brand-kicker">CAD ASSEMBLY · R10 Fit03</div>
+    <div class="brand-title">Cyber-Dial 结构首样</div>
+    <div class="brand-sub">54 × 93.5 mm · 34 个机械实体 · 毫米级装配坐标</div>
+  </div>
+
+  <div class="presets" id="presets">
+    <button class="pill active" data-view="hero">默认斜视</button>
+    <button class="pill" data-view="front">正面</button>
+    <button class="pill" data-view="side">右侧接口</button>
+    <button class="pill" data-view="back">背面</button>
+    <button class="pill" data-view="top">顶部灯罩</button>
+  </div>
+
+  <button class="pill" id="panel-toggle">部件与调节</button>
+
+  <aside class="panel" id="panel">
+    <div class="sec-title"><span>结构拆解 · EXPLODE</span><span class="mono" id="explode-val">0%</span></div>
+    <input type="range" class="teal" id="explode" min="0" max="100" value="0">
+    <div class="hint">把前壳、屏幕模组、旋钮、后壳与灯罩沿装配轴分离</div>
+
+    <div class="sec-sep"></div>
+    <div class="sec-title"><span>旋钮交互 · DIAL</span><span class="mono" id="angle-val">0°</span></div>
+    <input type="range" id="dial-angle" min="0" max="360" value="0">
+    <div class="btn-grid">
+      <button class="btn" id="rot-ccw" title="逆时针 15°">⟲ −15°</button>
+      <button class="btn orange" id="dial-press" title="编码器按压行程 0.50 mm">按压 0.5mm</button>
+      <button class="btn" id="rot-cw" title="顺时针 15°">⟳ +15°</button>
+    </div>
+
+    <div class="sec-sep"></div>
+    <div class="btn-grid" style="grid-template-columns: 1fr 1fr;">
+      <button class="btn orange" id="toggle-light">点亮灯罩/屏</button>
+      <button class="btn" id="toggle-spin">自动旋转</button>
+    </div>
+
+    <div class="sec-sep"></div>
+    <div class="sec-title"><span>部件显隐 · PARTS</span><button class="mini-link" id="show-all">全显</button></div>
+    <div class="chk-list" id="group-checks"></div>
+    <button class="btn wide" style="margin-top:10px;" id="peek-inside">透视外壳看内部</button>
+
+    <div class="sec-sep"></div>
+    <button class="btn wide" id="export-glb">导出当前状态 GLB ↓</button>
+  </aside>
+
+  <div class="bottom-bar">
+    <span class="info-chip">拖动旋转 · 滚轮缩放 · 右键平移</span>
+    <span class="info-chip right">真实 Fusion 结构首样 · Fit03 十瓣旋钮 / EC11 轴套</span>
+  </div>
+
+  <div id="loading"><div class="spinner"></div><div id="loading-text">正在加载 CAD 装配网格…</div></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+const modelRoot = new THREE.Group();
+
+const camera = new THREE.PerspectiveCamera(32, wrap.clientWidth / wrap.clientHeight, 1, 2000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.minDistance = 70;
+controls.maxDistance = 420;
+controls.autoRotateSpeed = 1.1;
+
+// Studio environment for soft PBR reflections (no external HDR needed)
+{
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color('#2b424e');
+  const panel = (w, h, color, intensity, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m);
+  };
+  panel(220, 220, '#f4fbff', 2.2, 0, 200, 30);
+  panel(160, 240, '#ffe4c4', 1.8, 180, 60, 120);
+  panel(160, 220, '#7fd6e8', 1.5, -180, 20, -80);
+  panel(240, 120, '#16252e', 0.8, 0, -160, 0);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(envScene, 0.06).texture;
+  pmrem.dispose();
+}
+
+const hemi = new THREE.HemisphereLight('#eaf6ff', '#223440', 0.75);
+scene.add(hemi);
+const keyLight = new THREE.DirectionalLight('#fff4e4', 1.65);
+keyLight.position.set(70, 95, 120);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight('#8fd9ea', 0.95);
+rimLight.position.set(-90, 40, -100);
+scene.add(rimLight);
+
+// Warm inner glow light inside the opal hood + subtle screen light
+const hoodLight = new THREE.PointLight('#ffbf73', 0, 90, 1.6);
+const screenLight = new THREE.PointLight('#4fd2e6', 0, 50, 1.6);
+modelRoot.add(hoodLight, screenLight);
+scene.add(modelRoot);
+
+// Soft contact shadow on ground
+{
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 124);
+  g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(0.55, 'rgba(0,0,0,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  const shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(115, 115), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  shadowMesh.rotation.x = -Math.PI / 2;
+  shadowMesh.position.set(0, -62, 0);
+  scene.add(shadowMesh);
+}
+
+const GROUP_META = [
+  { id: 'front', label: '前壳', color: '#566575' },
+  { id: 'back', label: '后壳', color: '#324255' },
+  { id: 'hood', label: '乳白透光罩', color: '#C7E3E8' },
+  { id: 'dial', label: '十瓣旋钮', color: '#8DA3B6' },
+  { id: 'slider', label: '橙色滑块', color: '#FF8644' },
+  { id: 'screen', label: 'TFT 屏幕模组', color: '#3e8ea6' },
+  { id: 'hardware', label: '螺钉 · 脚垫 · 绝缘垫', color: '#B4BEC6' },
+];
+
+function makeMaterial(p) {
+  const base = { color: p.hex, envMapIntensity: 0.75 };
+  switch (p.mat) {
+    case 'shell': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.52, metalness: 0.12 });
+    case 'dial': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.4, metalness: 0.22 });
+    case 'plastic': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.42, metalness: 0.08 });
+    case 'metal': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.32, metalness: 0.72 });
+    case 'rubber': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.85, metalness: 0.0 });
+    case 'lens': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.14, metalness: 0.35, transparent: true, opacity: 0.86 });
+    case 'screen': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.3, metalness: 0.2, emissive: '#2ec4dc', emissiveIntensity: 0 });
+    case 'film': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, metalness: 0.1, transparent: true, opacity: 0.55 });
+    case 'opal': return new THREE.MeshStandardMaterial({ ...base, roughness: 0.36, metalness: 0.02, transparent: true, opacity: 0.94, emissive: '#ffbe6b', emissiveIntensity: 0 });
+    default: return new THREE.MeshStandardMaterial({ ...base, roughness: 0.55, metalness: 0.1 });
+  }
+}
+
+// Explode vector per part (in mm at explode = 1)
+function explodeVector(p, globalCX, globalCY) {
+  switch (p.group) {
+    case 'back': return new THREE.Vector3(0, 0, -30);
+    case 'front': return new THREE.Vector3(0, 0, 14);
+    case 'screen': return new THREE.Vector3(0, 0, 25);
+    case 'dial': return new THREE.Vector3(0, 0, 50);
+    case 'hood': return new THREE.Vector3(0, 20, -2);
+    case 'slider': return new THREE.Vector3(36, 0, 0);
+    default: {
+      const dx = p.center[0] - globalCX, dy = p.center[1] - globalCY;
+      const len = Math.hypot(dx, dy) || 1;
+      return new THREE.Vector3(dx / len * 12, dy / len * 12, -8);
+    }
+  }
+}
+
+let parts = [];
+let explodeAmt = 0, targetExplode = 0;
+let dialAngle = 0, targetDialAngle = 0, pressDepth = 0;
+let lightOn = false, groupVisible = {};
+const globalCenter = new THREE.Vector3();
+let screenCanvas = null, screenCtx = null, screenTex = null, screenPlane = null, lastScreenDeg = -999;
+function drawScreenUI(deg) {
+  if (!screenCtx) return;
+  const c = screenCtx;
+  c.fillStyle = '#071b24'; c.fillRect(0, 0, 128, 160);
+  c.fillStyle = '#53d2e8'; c.font = 'bold 11px monospace'; c.textAlign = 'left';
+  c.fillText('CYBER-DIAL', 8, 16);
+  c.fillStyle = '#ff9658'; c.textAlign = 'right'; c.fillText('F03', 120, 16);
+  const cx = 64, cy = 76, r = 44;
+  c.lineWidth = 8; c.lineCap = 'butt';
+  c.strokeStyle = '#123b49';
+  c.beginPath(); c.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 2.25); c.stroke();
+  c.strokeStyle = '#53d2e8';
+  const span = Math.PI * 1.5 * (deg / 360);
+  if (span > 0.01) { c.beginPath(); c.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 0.75 + span); c.stroke(); }
+  for (let i = 0; i <= 12; i++) {
+    const a = Math.PI * 0.75 + (Math.PI * 1.5) * (i / 12);
+    c.strokeStyle = i / 12 * 360 <= deg ? '#ffb06b' : '#2a5d6b';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * (r - 9), cy + Math.sin(a) * (r - 9));
+    c.lineTo(cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14));
+    c.stroke();
+  }
+  c.fillStyle = '#f2fbf9'; c.textAlign = 'center'; c.font = 'bold 26px monospace';
+  c.fillText(String(Math.round(deg)).padStart(3, ' '), cx, cy + 9);
+  c.font = '10px monospace'; c.fillStyle = '#8fd5e2'; c.fillText('DEG', cx, cy + 24);
+  const level = Math.round(deg / 360 * 100);
+  c.fillStyle = '#0f3040'; c.fillRect(8, 134, 112, 10);
+  c.fillStyle = '#ff9658'; c.fillRect(8, 134, Math.max(2, 112 * level / 100), 10);
+  c.fillStyle = '#7ecbd8'; c.font = '10px monospace'; c.textAlign = 'left';
+  c.fillText('ENC', 8, 156); c.textAlign = 'right'; c.fillText(level + '%', 120, 156);
+  screenTex.needsUpdate = true;
+}
+const globalCX = 126.7423, globalCY = 103.26;
+
+async function loadModel() {
+  const [manifest, buf] = await Promise.all([
+    fetch('./parts/manifest.json').then(r => { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); }),
+    fetch('./parts/parts.bin').then(r => { if (!r.ok) throw new Error('bin ' + r.status); return r.arrayBuffer(); }),
+  ]);
+
+  let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (const p of manifest) {
+    for (let k = 0; k < 3; k++) {
+      mn[k] = Math.min(mn[k], p.center[k] - p.size[k] / 2);
+      mx[k] = Math.max(mx[k], p.center[k] + p.size[k] / 2);
+    }
+  }
+  globalCenter.set(globalCX, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2);
+  modelRoot.position.copy(globalCenter).multiplyScalar(-1);
+
+  for (const p of manifest) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, p.po, p.vc * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(buf, p.no, p.vc * 3), 3));
+    geo.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, p.io, p.ic), 1));
+    geo.computeBoundingSphere();
+
+    const mat = makeMaterial(p);
+    const mesh = new THREE.Mesh(geo, mat);
+    const c = new THREE.Vector3(p.center[0] - globalCX, p.center[1] - globalCY, p.center[2] - globalCenter.z);
+    // Rebase root so XY center is knob axis X and body midpoint Y
+    const basePos = new THREE.Vector3(p.center[0], p.center[1], p.center[2]);
+    mesh.position.copy(basePos);
+    modelRoot.position.set(-globalCX, -(mn[1] + mx[1]) / 2, -globalCenter.z);
+    mesh.userData = { basePos, explodeVec: explodeVector(p, globalCX, (mn[1] + mx[1]) / 2), group: p.group, matType: p.mat, label: p.label };
+    modelRoot.add(mesh);
+    parts.push(mesh);
+    void c;
+  }
+
+  // Live pixel TFT screen plane (128x160 -> crisp retro UI synced with dial angle)
+  screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 128; screenCanvas.height = 160;
+  screenCtx = screenCanvas.getContext('2d');
+  screenTex = new THREE.CanvasTexture(screenCanvas);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
+  screenTex.magFilter = THREE.NearestFilter;
+  screenTex.minFilter = THREE.NearestFilter;
+  drawScreenUI(0);
+  const planeGeo = new THREE.PlaneGeometry(29.6, 36.8);
+  const planeMat = new THREE.MeshBasicMaterial({ map: screenTex, transparent: true, toneMapped: false, depthWrite: false });
+  screenPlane = new THREE.Mesh(planeGeo, planeMat);
+  screenPlane.renderOrder = 5;
+  const screenCenter = new THREE.Vector3(globalCX, 116.76, 13.54);
+  screenPlane.position.copy(screenCenter);
+  screenPlane.userData = { basePos: screenCenter.clone(), explodeVec: new THREE.Vector3(0, 0, 25), group: 'screen', matType: 'pixelscreen', label: '像素屏 UI' };
+  screenPlane.visible = false;
+  modelRoot.add(screenPlane);
+  parts.push(screenPlane);
+
+  // Build group checkboxes
+  const checks = document.getElementById('group-checks');
+  for (const g of GROUP_META) {
+    groupVisible[g.id] = true;
+    const label = document.createElement('label');
+    label.className = 'chk';
+    label.innerHTML = `<span class="left"><span class="dot" style="background:${g.color}"></span>${g.label}</span><input type="checkbox" checked data-group="${g.id}">`;
+    checks.appendChild(label);
+    label.querySelector('input').addEventListener('change', (e) => {
+      groupVisible[g.id] = e.target.checked;
+      updateVisibility();
+    });
+  }
+
+  updateLightPositions(mx[1], mn[1]);
+  document.getElementById('loading').classList.add('hidden');
+  window.__viewerReady = true;
+  window.__partCount = parts.filter(p => p.userData.matType !== 'pixelscreen').length;
+}
+
+function updateLightPositions(maxY, minY) {
+  hoodLight.position.set(globalCX, maxY - 14, -2);
+  screenLight.position.set(globalCX, 116.76, 22);
+}
+
+function updateVisibility() {
+  for (const m of parts) {
+    if (m.userData.matType === 'pixelscreen') m.visible = lightOn && !!groupVisible['screen'];
+    else m.visible = !!groupVisible[m.userData.group];
+  }
+}
+
+// Camera presets
+const VIEWS = {
+  hero: { dir: new THREE.Vector3(0.62, -0.16, 1), dist: 245 },
+  front: { dir: new THREE.Vector3(0, 0, 1), dist: 245 },
+  side: { dir: new THREE.Vector3(1, 0.08, 0.28), dist: 245 },
+  back: { dir: new THREE.Vector3(-0.5, -0.15, -1), dist: 250 },
+  top: { dir: new THREE.Vector3(0.25, 1, 0.42), dist: 220 },
+};
+let camTween = null;
+function setView(key, instant = false) {
+  const v = VIEWS[key];
+  if (!v) return;
+  const dir = v.dir.clone().normalize();
+  const targetPos = dir.multiplyScalar(v.dist);
+  document.querySelectorAll('#presets .pill').forEach(b => b.classList.toggle('active', b.dataset.view === key));
+  if (instant) {
+    camera.position.copy(targetPos);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  } else {
+    camTween = { from: camera.position.clone(), to: targetPos, t: 0 };
+  }
+}
+document.querySelectorAll('#presets .pill').forEach(btn => {
+  btn.addEventListener('click', () => setView(btn.dataset.view));
+});
+setView('hero', true);
+
+controls.addEventListener('start', () => {
+  camTween = null;
+  if (controls.autoRotate) {
+    controls.autoRotate = false;
+    document.getElementById('toggle-spin').classList.remove('on');
+  }
+});
+
+// UI bindings
+document.getElementById('explode').addEventListener('input', (e) => {
+  targetExplode = Number(e.target.value) / 100;
+  document.getElementById('explode-val').textContent = e.target.value + '%';
+});
+
+const angleSlider = document.getElementById('dial-angle');
+angleSlider.addEventListener('input', (e) => {
+  targetDialAngle = Number(e.target.value) * Math.PI / 180;
+  document.getElementById('angle-val').textContent = e.target.value + '°';
+});
+const stepDial = (deg) => {
+  let cur = Number(angleSlider.value) + deg;
+  cur = ((cur % 360) + 360) % 360;
+  angleSlider.value = String(cur);
+  angleSlider.dispatchEvent(new Event('input'));
+};
+document.getElementById('rot-ccw').addEventListener('click', () => stepDial(-15));
+document.getElementById('rot-cw').addEventListener('click', () => stepDial(15));
+document.getElementById('dial-press').addEventListener('click', () => {
+  pressDepth = 0.5;
+});
+
+document.getElementById('toggle-light').addEventListener('click', (e) => {
+  lightOn = !lightOn;
+  e.currentTarget.classList.toggle('on', lightOn);
+  hoodLight.intensity = lightOn ? 520 : 0;
+  screenLight.intensity = lightOn ? 160 : 0;
+  updateVisibility();
+  for (const m of parts) {
+    const mt = m.userData.matType;
+    if (mt === 'opal') m.material.emissiveIntensity = lightOn ? 0.32 : 0;
+    if (mt === 'screen') m.material.emissiveIntensity = lightOn ? 0.12 : 0;
+    if (mt === 'lens') m.material.opacity = lightOn ? 0.22 : 0.86;
+  }
+});
+
+document.getElementById('toggle-spin').addEventListener('click', (e) => {
+  controls.autoRotate = !controls.autoRotate;
+  e.currentTarget.classList.toggle('on', controls.autoRotate);
+});
+
+document.getElementById('show-all').addEventListener('click', () => {
+  for (const g of GROUP_META) groupVisible[g.id] = true;
+  document.querySelectorAll('#group-checks input').forEach(i => { i.checked = true; });
+  updateVisibility();
+});
+
+let peeking = false;
+document.getElementById('peek-inside').addEventListener('click', (e) => {
+  peeking = !peeking;
+  e.currentTarget.textContent = peeking ? '恢复完整外壳' : '透视外壳看内部';
+  e.currentTarget.classList.toggle('orange', peeking);
+  for (const g of ['front', 'back', 'hood', 'slider']) {
+    groupVisible[g] = !peeking;
+  }
+  for (const g of ['dial', 'screen', 'hardware']) groupVisible[g] = true;
+  document.querySelectorAll('#group-checks input').forEach(i => { i.checked = !!groupVisible[i.dataset.group]; });
+  updateVisibility();
+});
+
+document.getElementById('panel-toggle').addEventListener('click', () => {
+  document.getElementById('panel').classList.toggle('open');
+});
+
+document.getElementById('export-glb').addEventListener('click', () => {
+  const exporter = new GLTFExporter();
+  exporter.parse(modelRoot, (result) => {
+    const blob = new Blob([result], { type: 'model/gltf-binary' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Cyber-Dial-Fit03-Assembly.glb';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }, (err) => console.error('GLB export failed', err), { binary: true });
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = wrap.clientWidth / wrap.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+});
+
+const clock = new THREE.Clock();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // Smooth explode
+  explodeAmt += (targetExplode - explodeAmt) * (1 - Math.exp(-dt * 10));
+  // Smooth dial rotation (shortest path on slider value so 0->360 doesn't spin backwards)
+  const diff = targetDialAngle - dialAngle;
+  dialAngle += diff * (1 - Math.exp(-dt * 14));
+  // Press spring decay
+  pressDepth = Math.max(0, pressDepth - dt * 2.4);
+  const pressNow = (pressDepth > 0 ? Math.sin((1 - pressDepth / 0.5) * Math.PI) : 0) * 0.5;
+
+  for (const m of parts) {
+    const u = m.userData;
+    m.position.set(
+      u.basePos.x + u.explodeVec.x * explodeAmt,
+      u.basePos.y + u.explodeVec.y * explodeAmt,
+      u.basePos.z + u.explodeVec.z * explodeAmt - (u.group === 'dial' ? pressNow : 0)
+    );
+    if (u.group === 'dial') m.rotation.z = -dialAngle;
+  }
+
+  if (camTween) {
+    camTween.t = Math.min(1, camTween.t + dt * 3.4);
+    const k = 1 - Math.pow(1 - camTween.t, 3);
+    camera.position.lerpVectors(camTween.from, camTween.to, k);
+    if (camTween.t >= 1) camTween = null;
+  }
+
+  if (lightOn && screenPlane && Math.abs((dialAngle * 180 / Math.PI) - lastScreenDeg) > 0.5) {
+    lastScreenDeg = dialAngle * 180 / Math.PI;
+    drawScreenUI(lastScreenDeg);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+tick();
+
+loadModel().catch((err) => {
+  console.error(err);
+  document.getElementById('loading-text').textContent = '模型加载失败：' + err.message;
+});
+</script>
+</body>
+</html>

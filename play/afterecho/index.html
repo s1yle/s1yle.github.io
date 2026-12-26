@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+	<title>灯脉 · 逆烬 | AFTERECHO</title>
+	<link rel="icon" href="favicon.png">
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<canvas id="canvas" tabindex="0">
+		Your browser does not support the canvas tag.
+	</canvas>
+
+	<noscript>
+		Your browser does not support JavaScript.
+	</noscript>
+
+	<div id="status">
+		<div style="font: bold 32px serif; color:#ffdf95; letter-spacing:7px">灯 脉</div>
+		<div style="font:14px sans-serif; color:#d8caaf; margin-top:17px">正在点灯，稍候片刻</div>
+		<progress id="status-progress"></progress>
+		<div id="status-notice"></div>
+	</div>
+
+	<script src="js/godot.loader.js"></script>
+	<script src="js/main.js"></script>
+</body>
+</html>

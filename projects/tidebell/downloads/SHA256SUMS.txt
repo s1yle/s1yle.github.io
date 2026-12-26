@@ -1,0 +1,4 @@
+b2c8ebd6bff58f4812db991fcad263eb466a06daf4dfb4ce505b85fc1d522462  Tidebell-0.1.0-Linux-x86_64.zip
+231e9f60aa5658d4fb5aed5f42b813af652eff3dc1074746f4c2919318946b1b  Tidebell-0.1.0-Windows-x86_64.zip
+ccf88349f114801f9a7405fbd0159e35ab82fb645e834c010a22f999cd2a8da5  Tidebell-0.1.0-macOS-arm64.zip
+240044bb247cc0ddbdf0bad7430fba4644540a73506b01b415c95f31dbebcde5  Tidebell-0.1.0-source.zip
